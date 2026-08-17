@@ -30,3 +30,86 @@ revisit at TASK-009); evidence screenshot at
 Note: `preserveDrawingBuffer: true` set on Canvas — required for pixel
 readback in the test harness.
 Next: TASK-002 City Blockout (Blender), pending approval.
+
+### 2026-08-17 — ADR-001 — art direction change
+Owner chose the comic-book render direction over the painted-moody look
+that `Design_Language.md` specified, chose baked wet-look over a rain
+system, and chose smooth 24/60fps animation over stepped. Logged as ADR-001
+in `Architecture_Decisions.md`; `Design_Language.md`, `Art_Direction.md`,
+and `Materials_Standards.md` amended to match. Comic look is a runtime post
+chain (halftone + chromatic aberration + ink edge outlines), so Blender
+authoring and the baked-lighting rules are unchanged.
+
+### 2026-08-17 — TASK-002 — DONE
+Built the modular kit and assembled both Phase 1 scenes as a reproducible
+script: `assets/blender/build_city_blockout.py` (deterministic, seed
+20260817), output `assets/blender/NightWatch.blend`. Scripted rather than
+hand-modelled because the Blender MCP server is still not registered for
+this repo — the script runs headless (`blender --background --python ...`)
+and is re-runnable, so the blockout is not trapped in an unsaved GUI
+session.
+Kit (5 pieces, within the 4-6 target): `SM_Kit_WindowStrip`,
+`SM_Kit_Cornice`, `SM_Kit_RooftopUnit`, `SM_Kit_BaseFloor`,
+`SM_Kit_SkylineBlock`. Collections match `Collections_Standards.md`:
+`COL_Kit` / `COL_RoofTop` / `COL_MainStreet` / `COL_Character` (empty,
+TASK-004) / `COL_Reference` (empty). Towers use an Array modifier for floor
+stacking per `Geometry_Standards.md`; skyline and street props are linked
+duplicates sharing one mesh datablock so the runtime can instance them.
+Clickable target carries `nw_clickable` / `nw_poi_id="poi_001"` custom
+props, plus an authored `EMPTY_LandingPoint` anchor for TASK-008.
+Verified (evidence: `assets/blender/previews/TASK-002_*.png`, 4 renders):
+- Rooftop scene 28,872 tris; main street 45,816 tris — both far under the
+  500k ceiling.
+- Hero A shaft 16,128 tris (budget 15k-30k, in range). Mid shafts 4,032
+  tris (budget 3k-8k, in range). Skyline blocks 12 tris each (budget <1k).
+- Object counts 44 rooftop / 65 street; after shared-mesh instancing these
+  resolve to ~11 and ~29 draw calls.
+Two defects found and fixed during verification, not after: preview
+cameras rendered blank (Blender's default 100m clip_end cut a scene that
+extends to ~145m), and the first facade pass grid-subdivided every edge,
+putting six squat slits inside each 3.5m floor so the buildings read as
+venetian blinds — replaced with horizontal-edge-only subdivision giving
+one-storey vertical window bays.
+Next: TASK-003 City Bake & Export, pending approval.
+
+### 2026-08-17 — TASK-003 — DONE (one step deferred)
+Baked and exported both scenes via `assets/blender/bake_and_export.py`
+(reads `NightWatch.blend`, writes `NightWatch_Baked.blend` + both GLBs).
+Cycles AO baked to vertex colours on all 10 unique mesh datablocks, then
+tinted with a vertical cool-blue ramp (`GROUND_SHADOW` → `COOL_AMBIENT`)
+and amber on window panes, per the `Design_Language.md` palette. AO went to
+vertex colours rather than a texture atlas — `Materials_Standards.md`
+permits either, and it needs no UV unwrap, adds no texture payload, and
+keeps instanced meshes sharing one datablock. Background skyline blocks
+carry no window geometry, so they got a procedural 512px emissive window
+map (deterministic hash, 18% lit) — `Geometry_Standards.md` specifies
+"texture only, flat plane" for that tier.
+Verified by `project/tests/task-003-city.spec.js` — 2/2 passing:
+- rooftop-city-block.glb — 106 KB, 44 meshes, 28,872 tris, 44 draw calls
+- main-street.glb — 207 KB, 45,816 tris, 65 draw calls
+- Triangle counts match Blender exactly → Draco round-tripped losslessly.
+- Zero console errors. Evidence at `project/evidence/TASK-003-*-ingame.png`
+  (the Playwright copies under `test-results/` are gitignored and wiped on
+  each run, so they are not durable evidence).
+Three problems found and fixed during verification:
+1. First export rendered as amber windows floating on black. Cause is
+   structural, not a tint value: Blender exports PBR materials, the scene
+   has zero lights (mobile budget mandates 0), so only emissive surfaces
+   drew. glTF has no vertex-colour emission channel, so the fix was
+   `KHR_materials_unlit` via a new pipeline step,
+   `project/scripts/make_unlit.mjs`. `Export_Pipeline.md` amended — without
+   this step the pipeline ships a black city.
+2. Harness reported 520 draw calls. Self-inflicted: `gl.info.autoReset`
+   had been set false, so `render.calls` accumulated across frames instead
+   of reporting per-frame.
+3. `gltf-transform optimize` silently runs `simplify` and decimates
+   geometry. Caught before it reached the committed assets; documented as
+   a warning in `Export_Pipeline.md` step 4.
+**ISS-002 now confirmed and worse than estimated.** Shared mesh datablocks
+do NOT auto-instance — GLTFLoader emits one `Mesh` per node, so draw calls
+equal mesh count. Desktop passes; main street's 65 fails the mobile <50
+budget. TASK-005 must build `InstancedMesh` explicitly.
+**Deferred:** KTX2 compression (step 4) — needs the Khronos `ktx` CLI,
+which has no Homebrew formula and requires downloading a release binary.
+Low impact today (one 512px texture, 6.2 KB, ~1.4 MB VRAM). Logged ISS-005.
+Next: TASK-004 Character Model & Rig, pending approval.

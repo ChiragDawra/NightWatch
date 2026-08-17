@@ -1,7 +1,7 @@
 # World State
 
-**Last updated:** 2026-07-20
-**Current phase:** Phase 1 — Vertical Slice (in progress, TASK-001 done)
+**Last updated:** 2026-08-17
+**Current phase:** Phase 1 — Vertical Slice (in progress, TASK-001 → TASK-003 done)
 
 ## What exists right now
 Runtime scaffold is live in `project/`: Vite + React 18 + R3F v8 with all
@@ -13,8 +13,20 @@ draw-call/FPS reads via `window.__nightwatch`, zero console errors.
 Placeholder scene only (one cube) — no real content yet.
 
 ## Scenes
-- Rooftop: not built
-- Main street / landing zone: not built
+- Rooftop: blockout complete in `assets/blender/NightWatch.blend`
+  (`COL_RoofTop`, 28,872 tris, ~11 draw calls est.). Two hero towers,
+  parapet ledge on hero A's -Y edge with a clear dive line down the facade,
+  three rooftop mech units, 34-block skyline ring. **Baked and exported:**
+  `project/public/models/rooftop-city-block.glb`, 106 KB, 44 draw calls,
+  measured in-engine. Loads correctly in R3F via the TASK-003 verification
+  harness; full scene composition still belongs to TASK-005.
+- Main street / landing zone: blockout complete (`COL_MainStreet`, 45,816
+  tris, ~29 draw calls est.). Two flanking rows of eight mid towers forming
+  a 34m street canyon, one clickable target tagged `nw_clickable` /
+  `nw_poi_id="poi_001"`, `EMPTY_LandingPoint` anchor at (0, 30, 0), eight
+  street posts, 30-block skyline ring. **Baked and exported:**
+  `project/public/models/main-street.glb`, 207 KB, 65 draw calls measured.
+  Passes the desktop draw-call budget, fails the mobile one — see ISS-002.
 
 ## Character
 - Model/rig: not built

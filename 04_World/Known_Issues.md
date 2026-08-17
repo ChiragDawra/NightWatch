@@ -2,7 +2,11 @@
 
 | ID | Description | Discovered in | Severity | Status |
 |---|---|---|---|---|
-| (none yet) | | | | |
+| ISS-001 | No reference mood images exist in the repo. TASK-002's verification asks for a side-by-side against the blue-aerial-skyline and painted rooftop-street references, which `01_Environment_Rooftop.md` says the owner supplies. Blockout was verified against the written palette/spec only — the visual-match half of the check is unperformed, not passed. | TASK-002 | Quality | Open — owner to supply reference images |
+| ISS-002 | **Confirmed at TASK-003: shared mesh datablocks do NOT auto-instance.** Measured in-engine draw calls are 44 (rooftop) and 65 (main street) — exactly one per mesh object. Desktop budget (<100) passes; **mobile budget (<50) fails on both counts for main street**. GLTFLoader creates a separate `Mesh` per node regardless of shared geometry; collapsing them needs explicit `InstancedMesh` at import. The TASK-002 estimate of ~29 was wrong. | TASK-002 | Quality | Open — TASK-005 must instance explicitly, or TASK-009 applies the Roadmap fallback |
+| ISS-005 | KTX2 texture compression (`Export_Pipeline.md` step 4) not performed — needs the Khronos `ktx` CLI, which has no Homebrew formula and would require downloading a release binary. Impact is currently low: the only texture is a 512px skyline window map, 6.2 KB on disk and ~1.4 MB VRAM, comfortably inside the budget. Will matter once character textures land in TASK-004. | TASK-003 | Deferred | Open — needs owner approval to download KTX-Software |
+| ISS-003 | `SM_Building_Hero_B_Shaft` is 12,096 tris, under the 15k floor of the hero budget in `Geometry_Standards.md`. It is the secondary hero at 26m off-centre and never fills frame, so the shortfall is cosmetic — raise its floor count or bay count if it reads bare once baked. | TASK-002 | Deferred | Open — revisit at TASK-003 |
+| ISS-004 | Blender MCP server is registered for `/Users/chiragdawra` and `/Users/chiragdawra/blender_mcp`, not for this repo, so no agent-driven Blender session is possible from here. Worked around by scripting the blockout and running Blender headless. Fix: `claude mcp add blender -- uvx blender-mcp` from the repo root, then restart the session. | TASK-002 | Quality | Open — workaround in place |
 
 Severity: Blocker (stops Phase 1 ship) / Quality (works but not right) /
 Deferred (acceptable to ship with, revisit Phase 2).
