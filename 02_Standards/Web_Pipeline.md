@@ -7,9 +7,12 @@
   fiddly under deadline, the approved fallback is a GSAP timeline driving
   camera position/lookAt directly — see
   `07_Libraries/Research/NightWatch_Portfolio_Research_Report.md` §Caveats.
-- **Post-processing:** @react-three/postprocessing — Bloom only in Phase 1
-  (needed for hologram + window glow). No other post effects unless a
-  spec calls for them.
+- **Post-processing:** @react-three/postprocessing. Phase 1 chain is
+  Bloom (hologram + window glow) plus the comic-book pass from ADR-001 —
+  halftone, chromatic aberration, and depth/normal ink outlines. No other
+  post effects unless a spec calls for them. Degrade order if TASK-009
+  misses the mobile frame budget: chromatic aberration first, then
+  halftone, keeping outlines and Bloom.
 - **Animation state:** `useAnimations` from drei, actions cross-faded via
   `.crossFadeTo()`, driven by a Zustand narrative-state store (which beat
   of the sequence is currently active).
