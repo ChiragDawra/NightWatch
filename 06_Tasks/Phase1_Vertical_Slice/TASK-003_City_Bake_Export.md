@@ -1,6 +1,9 @@
 # TASK-003 — City Bake & Export
 
-**Status:** TODO
+**Status:** DONE (2026-08-17) — see `04_World/Build_Log.md`.
+Baked via `assets/blender/bake_and_export.py`; unlit pass via
+`project/scripts/make_unlit.mjs`. Verified by
+`project/tests/task-003-city.spec.js` (2/2). KTX2 step deferred — ISS-005.
 **Depends on:** TASK-002
 **Spec(s):** `02_Standards/Export_Pipeline.md`,
 `02_Standards/Materials_Standards.md`,

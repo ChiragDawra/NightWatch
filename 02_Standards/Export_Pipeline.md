@@ -11,17 +11,30 @@
      `COL_Kit` source pieces.
    - Apply modifiers on export (Array/Boolean must be baked to real
      geometry — Draco can't compress unapplied modifiers).
-3. **Compress textures with `gltf-transform` (free CLI, Node-based).**
-   Convert embedded/referenced textures to KTX2/Basis. Command pattern:
-   `gltf-transform optimize input.glb output.glb --texture-compress ktx2`.
-   Verify the output opens correctly (`gltf-transform inspect output.glb`)
-   before treating the task as done.
-4. **Place the final .glb** in `project/public/models/` following
+3. **Mark materials unlit:** `node project/scripts/make_unlit.mjs <file.glb>`.
+   Blender exports standard PBR materials. With zero real-time lights in
+   the scene — which `Performance_Budgets.md` mandates on mobile — a PBR
+   material renders black and the baked lighting is invisible. glTF has no
+   vertex-colour emission channel (COLOR_0 multiplies baseColor only), so
+   `KHR_materials_unlit` is what makes `baseColor * COLOR_0` the final
+   shaded result. This step is not optional; skipping it ships a black
+   city. Discovered in TASK-003.
+4. **Compress textures with `gltf-transform` (free CLI, Node-based).**
+   Convert embedded/referenced textures to KTX2/Basis.
+   **Do not use the bare `gltf-transform optimize` command** — it runs
+   `simplify` as part of its pipeline and silently decimates geometry,
+   invalidating the triangle counts the task just verified. Use a targeted
+   texture command, or pass `--simplify false`.
+   Requires the Khronos `ktx` CLI (KTX-Software) on PATH. There is no
+   Homebrew formula for it, so it has to be fetched from the KTX-Software
+   releases. Verify the output opens correctly
+   (`gltf-transform inspect output.glb`) before treating the task as done.
+5. **Place the final .glb** in `project/public/models/` following
    `Naming_Conventions.md`.
-5. **Preload critical assets** in the app entry point using
+6. **Preload critical assets** in the app entry point using
    `<link rel="preload" as="fetch" crossorigin>` for the rooftop scene's
    GLB specifically — it's the first thing the visitor sees and must not
    wait behind other assets.
-6. **Log the export** in `04_World/Build_Log.md`: source .blend file,
+7. **Log the export** in `04_World/Build_Log.md`: source .blend file,
    output .glb, file size before/after compression, triangle/draw-call
    count as reported by the Playwright harness once imported.
