@@ -1,6 +1,8 @@
 # TASK-002 — City Blockout (Blender)
 
-**Status:** TODO
+**Status:** DONE (2026-08-17) — see `04_World/Build_Log.md`.
+Built via `assets/blender/build_city_blockout.py` → `assets/blender/NightWatch.blend`.
+Evidence: `assets/blender/previews/TASK-002_*.png`.
 **Depends on:** TASK-001
 **Spec(s):** `05_Specifications/01_Environment_Rooftop.md`,
 `05_Specifications/02_Environment_MainStreet.md`,
