@@ -1,0 +1,29 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Blender auto-backups. Blender renames the previous save to .blend1 every
+# time you overwrite a .blend (and .blend2 etc. if Save Versions is raised).
+# They are byte-identical prior saves, not source — regenerate or rename to
+# .blend if you ever need one back.
+*.blend1
+*.blend2
+*.blend3
+*.blend@
+
+# Blender crash/session leftovers
+*.blend.tmp
+quit.blend
+
+# Local tooling caches
+.code-review-graph/
+.claude/settings.local.json
+
+# NOTE: the following are deliberately NOT ignored — they are the project's
+# audit trail and shipped assets, per CLAUDE.md §4 ("every task ends in
+# verifiable evidence") and 04_World/Asset_Registry.md:
+#   assets/blender/*.blend            source scenes
+#   assets/blender/previews/*.png     TASK-002 verification evidence
+#   project/evidence/*.png            per-task evidence screenshots
+#   project/public/models/*.glb       shipped runtime assets (no CI Blender
+#                                     step exists to rebuild them)
