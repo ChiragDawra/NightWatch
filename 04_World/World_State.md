@@ -1,6 +1,6 @@
 # World State
 
-**Last updated:** 2026-08-17
+**Last updated:** 2026-12-19
 **Current phase:** Phase 1 — Vertical Slice (in progress, TASK-001 → TASK-003 done)
 
 ## What exists right now
@@ -29,8 +29,13 @@ Placeholder scene only (one cube) — no real content yet.
   Passes the desktop draw-call budget, fails the mobile one — see ISS-002.
 
 ## Character
-- Model/rig: not built
-- Animations: not sourced
+- Model/rig: procedural stand-in `CH_NightWatchAvatar` (faceted helmet,
+  visor slit, NightWatch palette, no web pattern), 19-bone armature,
+  11,296 tris. Exported to `project/public/models/nightwatch-avatar.glb`
+  (140 KB, Draco, `KHR_materials_unlit`). Stand-in only — see ISS-006.
+- Animations: six hand-keyed clips on NLA tracks — IdleSit, StandUp,
+  Backflip, Dive, Swing, Land (`ANIM_NightWatchAvatar_*`). Verified in
+  Blender renders; not yet played in the browser (ISS-007).
 
 ## Systems
 - Camera choreography: not built
