@@ -113,3 +113,26 @@ budget. TASK-005 must build `InstancedMesh` explicitly.
 which has no Homebrew formula and requires downloading a release binary.
 Low impact today (one 512px texture, 6.2 KB, ~1.4 MB VRAM). Logged ISS-005.
 Next: TASK-004 Character Model & Rig, pending approval.
+
+### 2026-12-19 — TASK-004 — VERIFYING
+Built the avatar as a reproducible script, `assets/blender/build_avatar.py`
+(run with Blender or the `bpy` pip module; `--render <dir>` also renders
+every clip). It writes `assets/blender/NightWatch_Avatar.blend` with
+`CH_NightWatchAvatar`: one skinned mesh, faceted helmet with a visor slit,
+NightWatch palette, no web pattern, and a 19-bone armature. Six clips are
+hand-keyed and pushed to NLA tracks so each exports as its own glTF
+animation: IdleSit, StandUp, Backflip, Dive, Swing, Land. Mixamo and the
+Quaternius CC0 base could not be downloaded here, so this is a stand-in
+(ISS-006).
+Exported to `project/public/models/nightwatch-avatar.glb`, then Draco
+compressed with `gltf-transform draco` (the pip `bpy` build has no Draco)
+and set unlit to match the baked city. Final file: 140 KB, 11,296 tris,
+1 mesh, 6 animations, checked by reading the glTF back. Within the
+10k-20k character budget in `Geometry_Standards.md`.
+Verified: Blender renders of every clip, front and side, in
+`project/evidence/TASK-004-avatar-clips.png`.
+**Not verified (ISS-007):** clips playing in an isolated browser scene, and
+the mandatory Spider-Man side-by-side. Playwright browsers could not be
+downloaded and no reference image is in the repo. TASK-004 stays VERIFYING
+until the owner runs both.
+Next: owner runs the two checks and marks TASK-004 DONE; then TASK-005.

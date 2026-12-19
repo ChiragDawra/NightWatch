@@ -1,6 +1,6 @@
 # TASK-004 — Character Model & Rig
 
-**Status:** TODO
+**Status:** VERIFYING (2026-12-19) — see Build_Log. Open: browser clip capture and Spider-Man side-by-side (ISS-007).
 **Depends on:** TASK-001
 **Spec(s):** `05_Specifications/03_Character_Avatar.md`,
 `01_Knowledge/Art_Direction.md`
