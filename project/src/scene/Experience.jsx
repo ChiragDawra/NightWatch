@@ -190,7 +190,7 @@ function panelPose(key, index, camera) {
 
 function Director({ data }) {
   const { gl, camera, size, setDpr, scene } = useThree();
-  const ref = useRef({ frames: 0, last: performance.now(), slow: 0, stepped: 0, view: 0, steps: 0, side: 0, dist: 0, coach: 0, base: new THREE.Vector3(), warm: 0 });
+  const ref = useRef({ frames: 0, last: performance.now(), slow: 0, stepped: 0, view: 0, steps: 0, side: 0, beat: 0, coach: 0, base: new THREE.Vector3(), warm: 0 });
 
   useMemo(() => {
     G.data = data;
@@ -386,12 +386,13 @@ function Director({ data }) {
     line(player);
     events(player, r, s);
 
-    // footsteps from distance covered, so they track any speed
-    if (player.state === 'ground' || player.state === 'wall') {
-      r.dist += player.speed * dt;
-      if (r.dist > (player.state === 'wall' ? 1.9 : 2.1)) {
-        r.dist = 0;
-        G.audio?.play('step', player.speed > 10 ? 1.3 : 1);
+    // a footstep each time the stride plants a foot, a softer one for each hold
+    const beat = G.hero.phase < 0.5 ? 0 : 1;
+    if (beat !== r.beat) {
+      r.beat = beat;
+      const wall = player.state === 'wall';
+      if (wall || (player.state === 'ground' && player.speed > 0.8)) {
+        G.audio?.play('step', wall && !player.run && !player.sprinting ? 0.55 : player.speed > 10 ? 1.3 : player.speed < 3 ? 0.6 : 1);
         if (U.uWet.value > 0.55 && player.state === 'ground' && player.speed > 5) G.burst?.('splash', player.pos.x, player.pos.y + 0.03, player.pos.z, 7);
       }
     }

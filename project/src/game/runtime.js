@@ -41,7 +41,7 @@ export const G = {
 
   ride: null, // a subway trip under way
   // ghost: how far the hero has faded out of the way of an exhibit
-  hero: { group: null, handL: null, handR: null, head: null, play: null, clip: null, ghost: 0 },
+  hero: { group: null, handL: null, handR: null, head: null, play: null, clip: null, ghost: 0, phase: 0 },
   tether: { on: 0, fired: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), hand: 'R' },
   // the short line thrown at things, with what it is about to hit
   shot: { on: 0, fired: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), dir: new THREE.Vector3(), hand: 'R', target: null },

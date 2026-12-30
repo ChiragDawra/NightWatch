@@ -3,14 +3,16 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
 import { G, TIERS, U, angleTo, asset, clamp, damp } from '../game/runtime.js';
-import { heroMaterial, propMaterial, webMaterial } from '../shaders/materials.js';
+import { heroMaterial, webMaterial } from '../shaders/materials.js';
 import { roomLight } from './Interiors.jsx';
 
 const ONCE = new Set(['StandUp', 'Backflip', 'Land', 'LandSoft', 'Stop', 'Leap', 'Interact']);
-// Captured gaits: clip, the ground speed it was captured at (hero.json), and
-// the player speed at which it is fully blended in. All start on the same foot.
-const GAIT = [['Walk', 1.184, 1.8], ['Jog', 3.084, 4.6], ['Run', 4.344, 8.4], ['Sprint', 4.935, 11.5]];
-const CYCLED = new Set(['Walk', 'Jog', 'Run', 'Sprint', 'WallRun']);
+// Metres covered by one full cycle of each clip (hero.json). Playback follows
+// the distance really covered, so a planted foot or hand stays where it is.
+const STRIDE = { Walk: 1.28, Jog: 2.9, Run: 4.5, Sprint: 5.5, WallRun: 4.3, Climb: 2.4 };
+// Player speed at which each gait is fully blended in. All start on the same foot.
+const GAIT = [['Walk', 1.7], ['Jog', 4.2], ['Run', 8.4], ['Sprint', 11.8]];
+const CADENCE = 2.7; // cycles a second: legs never turn over faster than this
 const UP = new THREE.Vector3(0, 1, 0);
 const q = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
@@ -18,7 +20,6 @@ const m = new THREE.Matrix4();
 const a = new THREE.Vector3();
 const b = new THREE.Vector3();
 const c = new THREE.Vector3();
-const d = new THREE.Vector3();
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const tint = new THREE.Color();
@@ -38,7 +39,7 @@ function choose(p, rig) {
     const s = p.side > 0 ? '' : 'L';
     return (past < -0.3 ? 'SwingBack' : past < 0.22 ? 'SwingMid' : 'SwingFront') + s;
   }
-  if (p.state === 'wall') return p.run ? 'Sprint' : 'WallRun';
+  if (p.state === 'wall') return p.run ? 'Sprint' : p.sprinting ? 'WallRun' : 'Climb';
   if (p.state === 'zip') return 'SwingBack';
   if (p.flip > 0) return 'Tuck';
   if (p.gliding) return 'Fall';
@@ -48,15 +49,14 @@ function choose(p, rig) {
   return 'Fall';
 }
 
-/** Share of each gait at a speed, and how fast the shared stride advances. */
+/** Share of each gait at a speed. */
 function gait(h, out) {
   let i = 0;
-  while (i < GAIT.length - 2 && h > GAIT[i + 1][2]) i++;
-  const [n0, v0, s0] = GAIT[i], [n1, v1, s1] = GAIT[i + 1];
+  while (i < GAIT.length - 2 && h > GAIT[i + 1][1]) i++;
+  const [n0, s0] = GAIT[i], [n1, s1] = GAIT[i + 1];
   const u = clamp((h - s0) / (s1 - s0), 0, 1);
   out[n0] = 1 - u;
   out[n1] = u;
-  return clamp(h / (v0 + (v1 - v0) * u), 0.55, 2.35);
 }
 
 const spin = new THREE.Quaternion();
@@ -157,7 +157,7 @@ export function Hero() {
       }
       acts[clip.name] = act;
     }
-    return { mat, bone, mixer, acts, now: 'Sit', want: {}, phase: 0, moved: [], arm: { w: 0, hand: 'R', to: null }, look: 0, drop: 0, brake: 0, scan: 0, group: new THREE.Group(), first: true, bounce: new THREE.Color(0.2, 0.2, 0.3) };
+    return { mat, bone, mixer, acts, now: 'Sit', want: {}, phase: 0, moved: [], arm: { w: 0, hand: 'R', to: null }, look: 0, drop: 0, brake: 0, scan: 0, push: new THREE.Vector3(), vel: new THREE.Vector3(), group: new THREE.Group(), first: true, bounce: new THREE.Color(0.2, 0.2, 0.3) };
   }, [scene, animations, color, glow, normal, orm, low]);
 
   useFrame((_, raw) => {
@@ -168,6 +168,11 @@ export function Hero() {
     G.hero.group = g;
 
     const speed = Math.hypot(p.vel.x, p.vel.z);
+    if (dt > 0) {
+      a.set(p.vel.x - rig.vel.x, 0, p.vel.z - rig.vel.z).divideScalar(dt).clampLength(0, 30);
+      rig.push.lerp(a, 1 - Math.exp(-7 * dt));
+      rig.vel.copy(p.vel);
+    }
     if (p.state === 'air' || p.state === 'swing') rig.drop = p.vel.y;
     if (p.state !== 'ground') rig.brake = 0;
     else rig.brake = speed > 6 ? 0.6 : Math.max(0, rig.brake - dt);
@@ -179,12 +184,11 @@ export function Hero() {
     }
     const want = rig.want;
     for (const n in rig.acts) want[n] = 0;
-    let rate = 1.7;
-    if (clip === 'Move') rate = gait(speed, want);
+    if (clip === 'Move') gait(speed, want);
     else if (rig.acts[clip]) want[clip] = 1;
     // Backflip into Dive and similar cuts share a pose, so blends stay short
     const k = 1 - Math.exp(-(G.hero.clip ? 16 : 13) * dt);
-    let cycle = 0, sum = 0;
+    let travel = 0, sum = 0;
     for (const n in rig.acts) {
       const act = rig.acts[n];
       const w = act.getEffectiveWeight();
@@ -193,14 +197,16 @@ export function Hero() {
       act.paused = false;
       const nw = Math.abs(t - w) < 0.002 ? t : w + (t - w) * k;
       act.setEffectiveWeight(nw);
-      if (CYCLED.has(n)) {
-        cycle += nw * act.getClip().duration;
+      if (STRIDE[n]) {
+        travel += nw * STRIDE[n];
         sum += nw;
       }
     }
     // one shared stride phase keeps feet in step while gaits cross-fade
-    if (sum > 0.001) rig.phase = (rig.phase + (dt * rate * sum) / cycle) % 1;
-    for (const n of CYCLED) {
+    const pace = p.state === 'wall' && !p.run ? Math.abs(p.vel.y) : speed;
+    if (sum > 0.001) rig.phase = (rig.phase + dt * Math.min(CADENCE, (Math.max(pace, 0.8) * sum) / travel)) % 1;
+    G.hero.phase = rig.phase;
+    for (const n in STRIDE) {
       const act = rig.acts[n];
       if (!act) continue;
       act.setEffectiveTimeScale(0);
@@ -233,14 +239,10 @@ export function Hero() {
         rig.glideYaw = p.yaw;
         q.multiply(q2.setFromAxisAngle(Z, rig.bank)).multiply(q2.setFromAxisAngle(X, 1.12));
         a.y += 0.75;
-      } else if (p.state === 'wall') {
-        c.crossVectors(p.wall, UP).normalize();
-        m.makeBasis(c, p.wall, UP);
-        q.setFromRotationMatrix(m);
-        a.addScaledVector(p.wall, -0.4).y += 0.55;
       } else if (p.state === 'ground') {
-        const lean = clamp(Math.hypot(p.vel.x, p.vel.z) * 0.006, 0, 0.09);
-        q.multiply(q2.setFromAxisAngle(X, lean));
+        // weight goes into a start, back against a stop and into a turn
+        q2.setFromUnitVectors(UP, b.copy(rig.push).multiplyScalar(0.011).clampLength(0, 0.2).add(UP).normalize());
+        q.premultiply(q2);
       }
     }
     if (rig.first) g.quaternion.copy(q);
@@ -285,7 +287,6 @@ export function Hero() {
 
     G.hero.handR = rig.bone.HandR;
     G.hero.handL = rig.bone.HandL;
-    G.hero.neck = rig.bone.Neck;
     G.hero.bone = rig.bone;
     G.hero.fade = rig.mat.uniforms.uFade.value;
   }, -0.5);
@@ -298,7 +299,6 @@ export function Hero() {
       <Tether line={G.tether} />
       <Tether line={G.shot} />
       <Wings />
-      <Scarf />
       <Shadow />
     </>
   );
@@ -427,118 +427,6 @@ function Wings() {
     pos.needsUpdate = true;
     s.mat.uniforms.uA.value = s.k * (G.hero.fade ?? 1);
   }, -0.3);
-  return <primitive object={s.mesh} />;
-}
-
-const N = 11;
-const LINK = 0.105;
-
-/** One step of a tail pinned at `c`, clear of the body and the floor. */
-function swing(t, ti, c, g, dt, time) {
-  t.p[0].copy(c);
-  for (let i = 1; i < N; i++) {
-    const p = t.p[i], o = t.o[i];
-    const vx = (p.x - o.x) * 0.93, vy = (p.y - o.y) * 0.93, vz = (p.z - o.z) * 0.93;
-    o.copy(p);
-    const gust = Math.sin(time * 3.1 + i * 0.7 + ti * 1.9) * 2.2 + Math.sin(time * 5.7 + i * 1.3) * 1.2;
-    p.x += vx + (gust * 0.55 + 1.1) * dt * dt;
-    p.y += vy - 8.5 * dt * dt;
-    p.z += vz + gust * 0.8 * dt * dt;
-  }
-  for (let it = 0; it < 4; it++) {
-    for (let i = 1; i < N; i++) {
-      const p = t.p[i], r = t.p[i - 1];
-      const dx = p.x - r.x, dy = p.y - r.y, dz = p.z - r.z;
-      const d = Math.hypot(dx, dy, dz) || 1e-5;
-      const k = (d - LINK) / d;
-      const w = i === 1 ? 1 : 0.5;
-      p.x -= dx * k * w;
-      p.y -= dy * k * w;
-      p.z -= dz * k * w;
-      if (i > 1) {
-        r.x += dx * k * 0.5;
-        r.y += dy * k * 0.5;
-        r.z += dz * k * 0.5;
-      }
-    }
-    // keep the cloth off the back
-    for (let i = 2; i < N; i++) {
-      const p = t.p[i];
-      const dx = p.x - g.position.x, dz = p.z - g.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.2 && p.y > g.position.y && p.y < g.position.y + 1.5) {
-        const k = d > 1e-4 ? 0.2 / d : 1;
-        p.x = g.position.x + dx * k;
-        p.z = g.position.z + dz * k;
-      }
-      if (p.y < (G.hero.floor ?? -1) + 0.04) p.y = G.hero.floor + 0.04;
-    }
-  }
-}
-
-/** Two verlet cloth tails from the back of the hood; they read speed at a glance. */
-function Scarf() {
-  const s = useMemo(() => {
-    const tails = [0, 1].map(() => ({
-      p: Array.from({ length: N }, () => new THREE.Vector3()),
-      o: Array.from({ length: N }, () => new THREE.Vector3()),
-    }));
-    const geo = new THREE.BufferGeometry();
-    const n = 2 * N * 4;
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    const col = new Float32Array(n * 3);
-    const idx = [];
-    for (let t = 0; t < 2; t++) {
-      for (let i = 0; i < N; i++) {
-        for (let k = 0; k < 4; k++) {
-          const v = (t * N + i) * 4 + k;
-          col.set(k === 0 || k === 3 || i === N - 1 ? [0.05, 0.30, 0.38] : [0.018, 0.038, 0.085], v * 3);
-          if (i < N - 1 && k < 3) idx.push(v, v + 1, v + 4, v + 1, v + 5, v + 4);
-        }
-      }
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.setIndex(idx);
-    const mat = propMaterial({ lift: 1.5, cloth: true, normals: true });
-    mat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    return { tails, geo, mesh, ready: false, side: new THREE.Vector3(), last: new THREE.Vector3() };
-  }, []);
-
-  useFrame((_, raw) => {
-    const neck = G.hero.neck;
-    const g = G.hero.group;
-    if (!neck || !g) return;
-    s.mesh.visible = (G.hero.fade ?? 1) > 0.5;
-    neck.getWorldPosition(a);
-    const jump = a.distanceTo(s.last) > 6;
-    s.last.copy(a);
-    s.side.set(1, 0, 0).applyQuaternion(g.quaternion);
-    b.set(0, -0.045, -0.135).applyQuaternion(g.quaternion);
-    const pos = s.geo.attributes.position;
-    // a fresh pair starts laid out behind the back and settles before it is seen
-    const fresh = !s.ready || jump;
-    const dt = fresh ? 1 / 60 : Math.min(raw, 0.033);
-    if (fresh) d.set(0, -0.5, -0.85).applyQuaternion(g.quaternion);
-    s.tails.forEach((t, ti) => {
-      const sg = ti ? 1 : -1;
-      c.copy(a).add(b).addScaledVector(s.side, sg * 0.055);
-      if (fresh) t.p.forEach((p, i) => t.o[i].copy(p.copy(c).addScaledVector(d, i * LINK)));
-      for (let n = fresh ? 90 : 1; n > 0; n--) swing(t, ti, c, g, dt, G.time - n / 60);
-      for (let i = 0; i < N; i++) {
-        const w = 0.052 + 0.035 * (i / N);
-        for (let k = 0; k < 4; k++) {
-          const u = [-1, -0.8, 0.8, 1][k] * w;
-          pos.setXYZ((ti * N + i) * 4 + k, t.p[i].x + s.side.x * u, t.p[i].y + s.side.y * u, t.p[i].z + s.side.z * u);
-        }
-      }
-    });
-    s.ready = true;
-    pos.needsUpdate = true;
-    s.geo.computeVertexNormals();
-  }, -0.4);
-
   return <primitive object={s.mesh} />;
 }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { G, angleTo, clamp } from './runtime.js';
+import { G, angleTo, clamp, damp } from './runtime.js';
 
 // Character controller. Fixed 120 Hz steps, a capsule-like cylinder against
 // axis-aligned boxes, and a hand-written pendulum for the tether (ADR-004).
@@ -11,7 +11,9 @@ const CHEST = 1.35; // tether attaches here
 const GRAVITY = 23;
 const RUN = 8.4;
 const INDOORS = 5.4;
-const SPRINT = 12; // about as fast as the captured stride can go before feet slide
+const SPRINT = 12; // about as fast as a full stride can go before the legs blur
+const CLIMB = 4.6; // hand over hand
+const WALL_SPRINT = 10.8; // straight up with Shift held
 const JUMP = 9.6;
 const MAX_SPEED = 44;
 const LIMIT = 214; // the world ends here; scene/Experience.jsx pulls you back before
@@ -38,6 +40,7 @@ export class Player {
     this.lean = 0; // seconds spent pushing on a wall from the ground
     this.leaning = false;
     this.sprinting = false;
+    this.foot = 0; // height at which the current climb began
     this.anchor = new THREE.Vector3();
     this.pivot = new THREE.Vector3(); // physics pivot, nearer the flight line than the anchor
     this.rope = 0;
@@ -388,15 +391,17 @@ export class Player {
       return undefined;
     }
     const into = -(this.wish.x * this.wall.x + this.wish.z * this.wall.z) * this.push;
-    if (into < 0.25 || this.time > 9) {
+    if (into < 0.25 || this.pos.y - this.foot > 104 || this.time > 26) {
       this.vel.set(this.wall.x * 2.5, 0, this.wall.z * 2.5);
       this.enter('air');
       return undefined;
     }
     // along-wall steering plus the climb itself, pressed lightly into the wall
     const tx = -this.wall.z, tz = this.wall.x;
-    const slide = (this.wish.x * tx + this.wish.z * tz) * 6;
-    const up = 11.5;
+    // hand over hand, or sprinting straight up with Shift held
+    this.sprinting = Boolean(input.held.sprint);
+    const slide = (this.wish.x * tx + this.wish.z * tz) * (this.sprinting ? 6 : 2.2);
+    const up = damp(Math.max(this.vel.y, -4), this.sprinting ? WALL_SPRINT : CLIMB, 9, dt);
     this.vel.set(tx * slide - this.wall.x * 3, up, tz * slide - this.wall.z * 3);
     this.yaw = Math.atan2(-this.wall.x, -this.wall.z);
     this.touching = false;
@@ -618,6 +623,7 @@ export class Player {
     }
     if (this.state === 'zip' || this.state === 'ground' || (want > 0.45 && into > 0.6)) {
       this.wall.set(sx, 0, sz);
+      this.foot = this.pos.y;
       this.run = 0;
       if (this.state === 'swing') this.emit('release');
       this.enter('wall');

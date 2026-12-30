@@ -1,12 +1,15 @@
 """Animation for the NightWatch avatar, imported by build_hero.py.
 
-Two sources end up on one rig:
-  * motion capture (Carnegie Mellon database, .bvh) for walk, jog, run, stop,
-    leap and backflip, retargeted by world-space rotation;
-  * authored poses for what no capture covers: tether swings, dives, perching.
+Three sources end up on one rig:
+  * motion capture (Carnegie Mellon database, .bvh) for stop, leap, landing
+    and backflip, retargeted by world-space rotation;
+  * strides built from running mechanics (joint angles over the stride, feet
+    pinned to the ground while they carry weight) for walk to sprint, and
+    from hand and foot holds for climbing;
+  * authored poses for what neither covers: tether swings, dives, perching.
 
-Everything is exported in place. hero.json records how fast each locomotion
-clip travels so the runtime can match playback to ground speed.
+Everything is exported in place. hero.json records how far each cycle travels
+so the runtime can match playback to ground speed.
 """
 import json
 import math
@@ -130,8 +133,8 @@ def finish(D, curl):
     return D
 
 
-def solve(p):
-    """Pose dict to {bone: (rotation from rest, joint position)}."""
+def torso(p):
+    """Pelvis to head of a pose; also the pelvis and chest rotations."""
     D = {"Root": (np.eye(3), np.zeros(3))}
     hr = R(p["pp"], p["pq"], p["pr"])
     D["Hips"] = (hr, np.array((p["px"], -p["py"] + head("Hips")[1], p["pz"] - 0.98 + head("Hips")[2])))
@@ -142,6 +145,12 @@ def solve(p):
     nr = cr @ R(p["hp"] * 0.35, p["hy"] * 0.35, 0)
     D["Neck"] = (nr, follow(D, "Chest", "Neck"))
     D["Head"] = (nr @ R(p["hp"] * 0.65, p["hy"] * 0.65, 0), follow(D, "Neck", "Head"))
+    return D, hr, cr
+
+
+def solve(p):
+    """Pose dict to {bone: (rotation from rest, joint position)}."""
+    D, hr, cr = torso(p)
     for sd, s, k in ((".L", 1, "l"), (".R", -1, "r")):
         t0 = np.array((s * p[k + "x"], -p[k + "y"], p[k + "z"]))
         rest = unit(head("Forearm" + sd) - head("UpperArm" + sd))
@@ -161,11 +170,15 @@ def solve(p):
     return finish(D, (p["lc"], p["rc"]))
 
 
-def legs(D, sd, t, pole):
+def legs(D, sd, t, pole, bent=False):
+    """`bent` twists the leg by its own knee, for legs that fold past level."""
     a = follow(D, "Hips", "Thigh" + sd)
     n1, n2 = "Thigh" + sd, "Shin" + sd
     l1, l2 = (np.linalg.norm(B[n][1] - B[n][0]) for n in (n1, n2))
     j, w = ik(a, t, l1, l2, pole)
+    if bent:
+        ln = unit(w - a)
+        pole = unit(pole - ln * (pole @ ln))
     rp = np.array((0.0, -1.0, 0.0))
     for n, d, h in ((n1, j - a, a), (n2, w - j, j)):
         D[n] = (frame(d, pole) @ frame(B[n][1] - B[n][0], rp).T, h)
@@ -239,7 +252,7 @@ def sway(p, d, **k):
     return [(0, p), (d / 2, q), (d, p)]
 
 
-IDLE = pose(pz=0.958, pp=1, sp=5, hp=-3, pq=-8, sy=6, hy=4, lx=0.13, ly=0.02, lz=-0.505, rx=0.14, ry=0.07, rz=-0.495, ax=0.16, ay=0.10, bx=0.15, by=-0.10, ak=0.25, bk=0.3)
+IDLE = pose(pz=0.964, pp=1, sp=3, hp=-2, pq=-8, sy=6, hy=4, lx=0.145, ly=0.02, lz=-0.505, rx=0.14, ry=0.07, rz=-0.495, ax=0.16, ay=0.10, bx=0.15, by=-0.10, ak=0.25, bk=0.3)
 
 
 def idle(u):
@@ -248,10 +261,10 @@ def idle(u):
         return math.sin(2 * math.pi * (k * u + o))
     br, w = s(3), s(1)
     look = max(0, s(1, -0.12)) ** 2 - 0.7 * max(0, s(1, 0.42)) ** 3
-    return pose(**{**IDLE, "px": 0.026 * w, "pz": 0.950 - 0.006 * abs(w) + 0.003 * br, "pr": -1.9 * w, "sr": 1.7 * w, "pp": 1 + 0.5 * s(2, 0.1),
-                   "sp": 4.5 - 1.9 * br, "sy": 6 + 2.0 * s(1, 0.2), "hp": -3 + 1.2 * br + 1.5 * s(2, 0.3), "hy": 4 + 17 * look, "pq": -8 + 1.5 * w,
-                   "lx": 0.135 + 0.006 * br + 0.012 * w, "ly": 0.02 + 0.018 * s(1, 0.3), "lz": -0.503 + 0.010 * br, "lc": 0.36 + 0.07 * s(2, 0.15),
-                   "rx": 0.140 + 0.006 * br - 0.010 * w, "ry": 0.07 + 0.016 * s(1, 0.55), "rz": -0.494 + 0.010 * br, "rc": 0.38 + 0.08 * s(1, 0.7)})
+    return pose(**{**IDLE, "px": 0.026 * w, "pz": 0.962 - 0.006 * abs(w) + 0.003 * br, "pr": -1.9 * w, "sr": 1.7 * w, "pp": 1 + 0.5 * s(2, 0.1),
+                   "sp": 2.2 - 1.9 * br, "sy": 6 + 2.0 * s(1, 0.2), "hp": -3 + 1.2 * br + 1.5 * s(2, 0.3), "hy": 4 + 17 * look, "pq": -8 + 1.5 * w,
+                   "lx": 0.150 + 0.006 * br + 0.012 * w, "ly": 0.02 + 0.018 * s(1, 0.3), "lz": -0.503 + 0.010 * br, "lc": 0.50 + 0.07 * s(2, 0.15),
+                   "rx": 0.155 + 0.006 * br - 0.010 * w, "ry": 0.07 + 0.016 * s(1, 0.55), "rz": -0.494 + 0.010 * br, "rc": 0.52 + 0.08 * s(1, 0.7)})
 
 
 REACH = {**IDLE, "sy": 16, "hp": 2, "hy": -6, "rx": -0.05, "ry": 0.49, "rz": -0.02, "re": 0.35, "rc": 0.12, "pp": 4, "px": -0.01}
@@ -492,6 +505,227 @@ def backflip():
     return out, dict(air=round(air * T, 2), turned=round(float(pitch.min())), src="88_01")
 
 
+# ------------------------------------------------------------ built strides
+WALL = 0.42             # the player's radius: how far ahead a wall stands
+
+
+def curve(x, y, m0=None, m1=None):
+    """Smooth curve through (x, y); end slopes when given, else periodic over 1."""
+    x, y = list(x), list(y)
+    if m0 is None:
+        x, y = [v - 1 for v in x] + x + [v + 1 for v in x], y * 3
+        m0 = m1 = 0
+    x, y = np.array(x, float), np.array(y, float)
+    n, h = len(x), np.diff(x)
+    A, r = np.eye(n), np.zeros(n)
+    r[0], r[-1] = m0, m1
+    for i in range(1, n - 1):
+        A[i, i - 1:i + 2] = 1 / h[i - 1], 2 / h[i - 1] + 2 / h[i], 1 / h[i]
+        r[i] = 3 * ((y[i] - y[i - 1]) / h[i - 1] ** 2 + (y[i + 1] - y[i]) / h[i] ** 2)
+    m = np.linalg.solve(A, r)
+
+    def at(t):
+        i = int(np.clip(np.searchsorted(x, t) - 1, 0, n - 2))
+        u = (t - x[i]) / h[i]
+        return float((2 * u ** 3 - 3 * u ** 2 + 1) * y[i] + (u ** 3 - 2 * u ** 2 + u) * h[i] * m[i]
+                     + (-2 * u ** 3 + 3 * u ** 2) * y[i + 1] + (u ** 3 - u ** 2) * h[i] * m[i + 1])
+    return at
+
+
+def rolled(deg, f, z):
+    """A point ahead of and above a pivot, tipped toes-down."""
+    a = math.radians(deg)
+    return f * math.cos(a) + z * math.sin(a), z * math.cos(a) - f * math.sin(a)
+
+
+def planted(ball, pitch):
+    """Ankle (forward, up) of a foot whose ball rests at `ball`, rolling over heel or ball."""
+    reach = J["ANK"][1] - J["TOE"][1]
+    if pitch >= 0:
+        f, z = rolled(pitch, -reach, J["ANK"][2] - J["TOE"][2])
+        return ball + f, J["TOE"][2] + z
+    f, z = rolled(pitch, 0.055, J["ANK"][2])
+    return ball - reach - 0.055 + f, z
+
+
+def arm(D, cr, sd, swing, elbow, out, across):
+    """One arm by joint angle: forward swing, elbow bend, held away from the ribs."""
+    s = 1 if sd == ".L" else -1
+
+    def way(deg, side):
+        a, b = math.radians(deg), math.radians(side)
+        return cr @ np.array((s * math.sin(b), -math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b)))
+    up, fo = way(swing, out), way(swing + elbow, -across)
+    rest = unit(head("Forearm" + sd) - head("UpperArm" + sd))
+    D["Shoulder" + sd] = (cr @ between(rest, unit(cr.T @ up), 0.14), follow(D, "Chest", "Shoulder" + sd))
+    a = follow(D, "Shoulder" + sd, "UpperArm" + sd)
+    limb(D, sd, a, a + up * L_UP, a + up * L_UP + fo * L_FO)
+
+
+def limb(D, sd, a, j, w):
+    """Lay the arm bones along shoulder, elbow and wrist."""
+    ln = unit(w - a)
+    pole, rp = unit((j - a) - ln * ((j - a) @ ln)), np.array((0.0, 1.0, 0.0))
+    for n, d, h in (("UpperArm" + sd, j - a, a), ("Forearm" + sd, w - j, j)):
+        D[n] = (frame(d, pole) @ frame(B[n][1] - B[n][0], rp).T, h)
+    D["Hand" + sd] = (D["Forearm" + sd][0], w)
+
+
+def begin(frames):
+    """Start with the left foot furthest forward, like every other gait."""
+    k = int(np.argmin([D["Foot.L"][1][1] - D["Hips"][1][1] for D in frames]))
+    return frames[k:] + frames[:k + 1]
+
+
+# Phase 0 is the moment a foot lands. `land` is how far ahead of the body that
+# is and `hold` how much of the stride it stays down; the thigh (from vertical,
+# forward +), knee and ankle follow the listed angles through the air.
+WALK = dict(stride=1.28, land=0.385, hold=0.60, hip=0.965, bob=0.013, foot=((0, -18), (0.13, 0), (0.50, 3), (0.76, 17), (1, 48)), lean=(2, 3), twist=(5, 7), wide=0.108,
+            air=((0.67, -4, 54, 8), (0.76, 17, 60, -1), (0.85, 30, 38, -5), (0.93, 29, 13, -4)),
+            arm=(0, 23, 24, 8, 15, 3), curl=0.55, high=0.30)
+JOG = dict(stride=2.9, land=0.36, hold=0.255, hip=0.945, bob=0.026, foot=((0, -9), (0.22, 0), (0.55, 5), (1, 50)), lean=(5, 4), twist=(6, 9), wide=0.100,
+           air=((0.36, -20, 42, 8), (0.48, 0, 80, 4), (0.58, 21, 92, 0), (0.68, 37, 76, -4), (0.78, 43, 48, -5), (0.89, 35, 21, -3)),
+           arm=(-6, 36, 90, 8, 19, 6), curl=0.95)
+RUNNING = dict(stride=4.5, land=0.36, hold=0.165, hip=0.930, bob=0.024, foot=((0, 3), (0.25, 0), (0.55, 6), (1, 56)), lean=(9, 6), twist=(7, 12), wide=0.092,
+               air=((0.26, -25, 46, 12), (0.39, -4, 94, 6), (0.51, 26, 114, 0), (0.62, 51, 102, -5), (0.72, 62, 76, -8), (0.82, 55, 43, -6), (0.91, 40, 23, -1)),
+               arm=(-6, 50, 92, 10, 19, 7), curl=1.05)
+SPRINTING = dict(stride=5.5, land=0.34, hold=0.132, hip=0.925, bob=0.021, foot=((0, 10), (0.3, 3), (0.55, 9), (1, 58)), lean=(12, 7), twist=(8, 15), wide=0.084,
+                 air=((0.22, -27, 50, 14), (0.35, -6, 104, 6), (0.47, 28, 126, 0), (0.59, 60, 114, -6), (0.69, 73, 88, -9), (0.80, 66, 50, -7), (0.90, 46, 24, 0)),
+                 arm=(-4, 60, 90, 14, 20, 8), curl=1.10)
+# Straight up a wall, which is the ground here: trunk nearly upright beside it,
+# knees driving high, each foot striking below the hip and pushing down the face.
+SCALING = dict(stride=4.3, land=-0.11, hold=0.108, hip=0.680, bob=0.016, foot=((0, 26), (0.3, 24), (0.55, 28), (1, 46)), lean=(76, 13), twist=(8, 14), wide=0.125,
+               air=((0.22, -64, 56, 6), (0.34, -58, 112, -4), (0.46, -32, 140, -16), (0.58, 6, 142, -26), (0.69, 34, 140, -30), (0.80, 48, 134, -30), (0.90, 44, 118, -18)),
+               arm=(12, 62, 88, 12, 21, 6), curl=1.05, look=0.22, pole=-0.8, wall=True)
+
+
+def stride(g, n=40):
+    """One stride from its recipe: frames, how far it travels, and the worst reach missed."""
+    T, hold = g["stride"], g["hold"]
+    l1, l2 = (np.linalg.norm(B[k + ".L"][1] - B[k + ".L"][0]) for k in ("Thigh", "Shin"))
+    foot = curve([k[0] * hold for k in g["foot"]], [k[1] for k in g["foot"]], 0, 0)
+    peak = max(g["air"], key=lambda k: k[1])[0]
+    mid = g.get("high", (hold + 0.5) / 2)       # the body is highest in flight, or walking, over the foot
+
+    def body(u):
+        w = math.cos(2 * math.pi * (u - peak))                  # +1 as the left knee peaks
+        side = math.cos(2 * math.pi * (u - hold / 2))           # +1 over the left foot
+        a, c = g["twist"]
+        tilt = sum(g["lean"])
+        return torso(pose(px=0.010 * side, pz=g["hip"] + g["bob"] * math.cos(4 * math.pi * (u - mid)), pp=g["lean"][0], sp=g["lean"][1], pq=-a * w, sy=(a + c) * w,
+                          pr=1.6 * side, sr=-1.6 * side, hp=-g.get("look", 0.80) * tilt, hy=-c * 0.8 * w))
+
+    def hip(u, sd):
+        h = follow(body(u)[0], "Hips", "Thigh" + sd)
+        return -h[1], h[2]
+
+    def down(t, u, sd):
+        """Thigh, knee and ankle angles with the foot on the ground."""
+        p = foot(t)
+        f, z = np.array(planted(g["land"] - T * t, p)) - hip(u, sd)
+        d = min(math.hypot(f, z), (l1 + l2) * 0.997)
+        k = math.pi - math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))
+        a = math.atan2(f, -z) + math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))
+        a, k = math.degrees(a), math.degrees(k)
+        return np.array((a, k, p + a - k))
+    legs_ = {}
+    for sd, o in ((".L", 0.0), (".R", 0.5)):
+        e = 1e-3
+        a0, a1, b0, b1 = down(hold - e, hold - e + o, sd), down(hold, hold + o, sd), down(0, 1 + o, sd), down(e, 1 + e + o, sd)
+        xs = [hold] + [k[0] for k in g["air"]] + [1]
+        legs_[sd] = [curve(xs, [a1[i]] + [k[i + 1] for k in g["air"]] + [b0[i]], (a1[i] - a0[i]) / e, (b1[i] - b0[i]) / e) for i in range(3)]
+    out, miss = [], 0.0
+    for i in range(n):
+        u = i / n
+        D, hr, cr = body(u)
+        for sd, s, o in ((".L", 1, 0.0), (".R", -1, 0.5)):
+            t = (u - o) % 1
+            hf, hz = hip(u, sd)
+            if t < hold:
+                p = foot(t)
+                f, z = planted(g["land"] - T * t, p)
+                miss = max(miss, math.hypot(f - hf, z - hz) - (l1 + l2) * 0.997)
+            else:
+                a, k, e = (c(t) for c in legs_[sd])
+                p = e - (a - k)
+                a, b = math.radians(a), math.radians(a - k)
+                f, z = hf + l1 * math.sin(a) + l2 * math.sin(b), hz - l1 * math.cos(a) - l2 * math.cos(b)
+            legs(D, sd, np.array((s * g["wide"], -f, z)), np.array((s * 0.16, -1.0, g.get("pole", 0.25))), True)
+            D["Foot" + sd] = (R(p, s * 6, 0), D["Foot" + sd][1])
+            # toes stay flat while the heel lifts, then straighten in the air
+            bend = max(p, 0) if t < hold else max(max(foot(hold), 0) * (1 - (t - hold) / 0.10), max(foot(0), 0) * (1 - (1 - t) / 0.07), 0)
+            D["Toe" + sd] = (R(p - bend * 0.92, s * 6, 0), follow(D, "Foot" + sd, "Toe" + sd))
+            mean, amp, elbow, more, away, across = g["arm"]
+            w = math.cos(2 * math.pi * (t - peak - 0.5))        # forward with the other knee
+            arm(D, cr, sd, mean + amp * w, elbow + more * w, away, across + 8 * w)
+        out.append(finish(D, (g["curl"], g["curl"])))
+    out = begin(out)
+    if g.get("wall"):
+        # stand the ground up in front of the avatar, hips where climbing has them
+        up = np.array(((1.0, 0, 0), (0, 0, 1.0), (0, -1.0, 0)))
+        out = [{k: (r, h) if k == "Root" else (up @ r, up @ h + np.array((0, -WALL, 0.965))) for k, (r, h) in D.items()} for D in out]
+    return out, dict(stride=T, miss=round(float(miss), 3))
+
+
+# Hand over hand, facing the wall: phase 0 is the right hand taking hold.
+REACH_UP = dict(stride=2.4, hand=0.40, foot=0.245, top=1.95, step=0.62)
+
+
+def climbing(n=40):
+    g = REACH_UP
+    T = g["stride"]
+    out, miss = [], 0.0
+    arm_len = (L_UP + L_FO) * 0.992
+    # off the wall: out of the hold, back past the ribs, up and over to the next one
+    low = g["top"] - T * g["hand"]
+    hz = curve([g["hand"], 0.58, 0.74, 0.90, 1], [low, low + 0.10, 1.52, 1.92, g["top"]], -T, -T)
+    hf = curve([g["hand"], 0.58, 0.74, 0.90, 1], [0.375, 0.22, 0.18, 0.28, 0.375], 0, 0.4)
+    hx = curve([g["hand"], 0.58, 0.74, 0.90, 1], [0.25, 0.31, 0.33, 0.25, 0.20], 0, 0)
+    base = g["step"] - T * g["foot"]
+    fz = curve([g["foot"], 0.46, 0.66, 0.86, 1], [base, base + 0.05, 0.40, 0.66, g["step"]], -T, -T)
+    ff = curve([g["foot"], 0.46, 0.66, 0.86, 1], [0.335, 0.20, 0.12, 0.25, 0.335], 0, 0.3)
+    fp = curve([0, g["foot"], 0.46, 0.66, 0.86, 1], [-22, 34, 42, 12, -20, -22], 0, 0)
+    for i in range(n):
+        u = i / n
+        pull = math.cos(2 * math.pi * (u - 0.17))               # +1 hanging off the right hand
+        surge = math.cos(4 * math.pi * (u - 0.33))              # highest as each push ends
+        D, hr, cr = torso(pose(px=-0.035 * pull, py=0.045, pz=0.965 + 0.060 * surge, pp=-3, sp=2 - 3 * surge, pr=-5 * pull, sr=9 * pull, pq=7 * pull, sy=-13 * pull,
+                               hp=-20, hy=5 * pull))
+        curl = {}
+        for sd, s, o in ((".R", -1, 0.0), (".L", 1, 0.5)):
+            t = (u - o) % 1
+            held = t < g["hand"]
+            z = g["top"] - T * t if held else hz(t)
+            x = 0.20 + 0.05 * t / g["hand"] if held else hx(t)
+            w = np.array((s * x, -(0.375 if held else hf(t)), z))
+            rest = unit(head("Forearm" + sd) - head("UpperArm" + sd))
+            a = follow(D, "Chest", "Shoulder" + sd)
+            D["Shoulder" + sd] = (cr @ between(rest, unit(cr.T @ (w - a)), 0.24), a)
+            a = follow(D, "Shoulder" + sd, "UpperArm" + sd)
+            miss = max(miss, np.linalg.norm(w - a) - arm_len) if held else miss
+            j, w = ik(a, w, L_UP, L_FO, np.array((s * 0.75, 0.50, -0.65)))
+            limb(D, sd, a, j, w)
+            # palm flat to the wall, fingers up; a closed hand between holds
+            palm = np.cross(J["Middle1"] - J["WRI"], J["Index1"] - J["Little1"])
+            palm = unit(palm if palm[0] < 0 else -palm) * np.array((s, 1, 1))
+            grip = frame(np.array((-s * 0.12, -0.06, 1.0)), np.array((0, -1.0, -0.06))) @ frame(B["Hand" + sd][1] - B["Hand" + sd][0], palm).T
+            hold = 1.0 if held else max(0.0, 1 - (t - g["hand"]) / 0.10, 1 - (1 - t) / 0.20)
+            curl[sd] = 0.90 - 0.76 * min(1.0, hold)
+            q = Matrix(D["Hand" + sd][0]).to_quaternion().slerp(Matrix(grip).to_quaternion(), hold * 0.9)
+            D["Hand" + sd] = (np.array(q.to_matrix()), w)
+            # the opposite foot pushes with each pull
+            t = (u - o - 0.52) % 1
+            on = t < g["foot"]
+            f, z, p = (0.335 if on else ff(t)), (g["step"] - T * t if on else fz(t)), fp(t)
+            df, dz = rolled(p, J["TOE"][1] - J["ANK"][1], J["ANK"][2] - J["TOE"][2])
+            legs(D, sd, np.array((s * 0.155, -(f + df), z + dz)), np.array((s * 0.95, -1.0, 0.35)), True)
+            if on:
+                miss = max(miss, np.linalg.norm(D["Foot" + sd][1] - np.array((s * 0.155, -(f + df), z + dz))))
+            D["Foot" + sd] = (R(p, s * 24, 0), D["Foot" + sd][1])
+        out.append(finish(D, (curl[".L"], curl[".R"])))
+    return out + out[:1], dict(stride=T, miss=round(float(miss), 3))
+
+
 # ------------------------------------------------------------------ assembly
 def keyed(keys, loop):
     nf = max(2, round(keys[-1][0] * FPS))
@@ -505,11 +739,11 @@ def library(log):
         clips[name] = frames
         meta[name] = dict(dur=round((len(frames) - 1) / FPS, 3), loop=loop, **k)
         log("clip", name, meta[name])
-    for name, src, k in (("Walk", "02_01", dict(lo=0.8, hi=1.4, curl=0.36)), ("Jog", "16_35", dict(lo=0.5, hi=1.0, stride=1.10)),
-                         ("Run", "09_01", dict(lo=0.45, hi=0.95, stride=1.25, lean=3)), ("Sprint", "09_01", dict(lo=0.45, hi=0.95, stride=1.42, lean=11, arms=1.10)),
-                         ("WallRun", "09_01", dict(lo=0.45, hi=0.95, stride=1.25, lean=-4, arms=1.05))):
-        fr, m = cycle(src, **k)
+    for name, g in (("Walk", WALK), ("Jog", JOG), ("Run", RUNNING), ("Sprint", SPRINTING), ("WallRun", SCALING)):
+        fr, m = stride(g)
         add(name, fr, True, **m)
+    fr, m = climbing()
+    add("Climb", fr, True, **m)
     fr, m = backflip()
     add("Backflip", fr, False, **m)
     add("Stop", take("16_57", 0.42, 1.55, 0.35), False, src="16_57")
@@ -581,7 +815,7 @@ def build(arm, bones, joints, log):
 
 
 def write_meta(meta, path):
-    keep = {n: {k: v for k, v in m.items() if k in ("dur", "loop", "speed")} for n, m in meta.items()}
+    keep = {n: {k: v for k, v in m.items() if k in ("dur", "loop", "stride")} for n, m in meta.items()}
     with open(path, "w") as f:
         json.dump(dict(clips=keep), f, separators=(",", ":"))
 
@@ -670,6 +904,6 @@ def sheet(arm, hero, out, args):
         d = t.strips[0].action.frame_range[1]
         n = 8
         for i in range(n):
-            f = d * i / (n if t.name in ("Walk", "Jog", "Run", "Sprint", "WallRun", "Idle") else n - 1)
+            f = d * i / (n if t.name in ("Walk", "Jog", "Run", "Sprint", "WallRun", "Climb", "Idle") else n - 1)
             sc.frame_set(int(f), subframe=f % 1)
             shot(f"clip_{t.name}_{i}.png", (5, -1.6, 1.3), (0, 0, 0.85), 2.6, 190, 230)

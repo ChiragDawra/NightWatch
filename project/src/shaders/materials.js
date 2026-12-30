@@ -812,7 +812,7 @@ export const propMaterial = (opts = {}) =>
   new THREE.ShaderMaterial({
     name: 'MAT_Prop',
     vertexColors: true,
-    defines: { ...(opts.normals && { NORMALS: 1 }), ...(opts.cloth && { CLOTH: 1 }), ...(opts.cabin && { CABIN: 1 }) },
+    defines: { ...(opts.normals && { NORMALS: 1 }), ...(opts.cabin && { CABIN: 1 }) },
     uniforms: { ...AIR, ...ENV, uMoon: U.uMoon, uLight: U.uLight, uTint: { value: new THREE.Color(1, 1, 1) }, uLift: { value: opts.lift ?? 1 } },
     vertexShader: /* glsl */ `
       #include <batching_pars_vertex>
@@ -897,11 +897,9 @@ export const propMaterial = (opts = {}) =>
         float rough = id == 0 ? .16 : id == 12 || id == 11 ? .30 : id == 10 ? .04 : id == 8 ? .62 : .78;
         float f0 = id == 12 || id == 11 ? .45 : id == 10 ? .06 : .05;
         float d = distance(vWp, cameraPosition);
-        #ifndef CLOTH
-          // rain standing in beads on paint and metal
-          float bead = uWet * smoothstep(9., 2., d) * smoothstep(-.05, .5, n.y);
-          if (bead > .01) n = normalize(n + (vec3(noise(vWp.xz * 150.), noise(vWp.zy * 150.), noise(vWp.xy * 150.)) - .5) * .09 * bead);
-        #endif
+        // rain standing in beads on paint and metal
+        float bead = uWet * smoothstep(9., 2., d) * smoothstep(-.05, .5, n.y);
+        if (bead > .01) n = normalize(n + (vec3(noise(vWp.xz * 150.), noise(vWp.zy * 150.), noise(vWp.xy * 150.)) - .5) * .09 * bead);
         vec3 alb = vCol.rgb * uTint;
         vec3 l = vec3(.055, .075, .150) * (.65 + .35 * n.y) + vec3(.10, .16, .30) * max(dot(n, uMoon), 0.) * (1. - uRain) + uBolt * vec3(.8, .9, 1.2);
         #ifdef CABIN
@@ -1366,7 +1364,7 @@ export const webMaterial = () =>
       }`,
   });
 
-/** Glowing ribbon used by the tether and scarf edges. */
+/** Glowing ribbon used by the tether. */
 export const ribbonMaterial = (color, gain = 1) =>
   new THREE.ShaderMaterial({
     name: 'MAT_Ribbon',

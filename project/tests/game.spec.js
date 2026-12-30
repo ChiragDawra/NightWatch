@@ -76,6 +76,17 @@ const game = (page) =>
     return { panel, menu, near, visited, finds, signal, sky, sector, track, run };
   });
 
+/** Pavement in front of a tall building's south face. */
+const facade = (page) =>
+  page.evaluate(() => {
+    const { G } = window.__nightwatch;
+    // the south face of a tall building with open pavement in front of it
+    const b = G.world.buildings
+      .filter((k) => k.y0 < 1 && k.y1 > 40 && Math.abs(k.x0) < 150 && Math.abs(k.z1) < 150)
+      .find((k) => !G.world.ray({ x: (k.x0 + k.x1) / 2, y: 1.2, z: k.z1 + 9 }, { x: 0, y: 0, z: -1 }, 8.4));
+    return { x: (b.x0 + b.x1) / 2, z: b.z1 + 6 };
+  });
+
 test('the opening runs from the title to the street', async ({ page }) => {
   test.setTimeout(100_000);
   await load(page, '/');
@@ -235,19 +246,55 @@ test('a hologram takes shape as one walks up to it', async ({ page }) => {
     .toBeGreaterThan(0.9);
 });
 
+test('the stride matches the ground, and a wall is climbed by hand or at a sprint', async ({ page }) => {
+  await play(page);
+  // a planted foot stays put: it moves far slower than the body above it
+  await place(page, -3, 0.1, 80, Math.PI);
+  await page.keyboard.down('w');
+  await expect.poll(async () => (await state(page)).speed, { intervals: [50], timeout: 8000 }).toBeGreaterThan(8);
+  const slip = await page.evaluate(() => new Promise((done) => {
+    const { G } = window.__nightwatch;
+    const v = G.player.pos.clone(), last = {}, seen = [];
+    const until = G.time + 1.2;
+    const tick = () => {
+      for (const n of ['ToeL', 'ToeR']) {
+        G.hero.bone[n].getWorldPosition(v);
+        const o = last[n];
+        if (o && o.y < 0.075 && v.y < 0.075 && G.time - o.t > 0.004) seen.push(Math.hypot(v.x - o.x, v.z - o.z) / (G.time - o.t));
+        last[n] = { x: v.x, y: v.y, z: v.z, t: G.time };
+      }
+      if (G.time < until) requestAnimationFrame(tick);
+      else done(seen.sort((a, b) => a - b)[seen.length >> 1]);
+    };
+    tick();
+  }));
+  expect(slip).toBeLessThan(2.5);
+  await page.keyboard.up('w');
+
+  // hand over hand, then Shift turns it into a run straight up
+  const wall = await facade(page);
+  await place(page, wall.x, 0.3, wall.z, Math.PI);
+  await page.keyboard.down('w');
+  const rise = () => page.evaluate(() => {
+    const { player, hero } = window.__nightwatch.G;
+    const hand = ['HandL', 'HandR'].map((n) => hero.bone[n].getWorldPosition(player.pos.clone()).y - player.pos.y);
+    return player.state === 'wall' ? { up: player.vel.y, reach: Math.max(...hand) } : { up: 0, reach: 0 };
+  });
+  await expect.poll(async () => (await rise()).up, { intervals: [50], timeout: 12_000 }).toBeGreaterThan(4);
+  expect((await rise()).up).toBeLessThan(6);
+  await expect.poll(async () => (await rise()).reach, { intervals: [30], timeout: 4000 }).toBeGreaterThan(1.7);
+  await page.keyboard.down('Shift');
+  await expect.poll(async () => (await rise()).up, { intervals: [50], timeout: 4000 }).toBeGreaterThan(9);
+  await page.keyboard.up('Shift');
+  await page.keyboard.up('w');
+});
+
 test('climbing, swinging, dashing, gliding and slamming respond to the keyboard', async ({ page }) => {
   test.setTimeout(90_000);
   await play(page);
 
   // run straight at a facade: up it goes
-  const wall = await page.evaluate(() => {
-    const { G } = window.__nightwatch;
-    // the south face of a tall building with open pavement in front of it
-    const b = G.world.buildings
-      .filter((k) => k.y0 < 1 && k.y1 > 40 && Math.abs(k.x0) < 150 && Math.abs(k.z1) < 150)
-      .find((k) => !G.world.ray({ x: (k.x0 + k.x1) / 2, y: 1.2, z: k.z1 + 9 }, { x: 0, y: 0, z: -1 }, 8.4));
-    return { x: (b.x0 + b.x1) / 2, z: b.z1 + 6 };
-  });
+  const wall = await facade(page);
   await place(page, wall.x, 0.3, wall.z, Math.PI);
   await page.keyboard.down('Shift');
   await page.keyboard.down('w');
