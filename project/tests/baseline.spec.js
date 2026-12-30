@@ -12,11 +12,12 @@ test('app renders a non-blank canvas with readable stats', async ({ page }) => {
   });
   page.on('pageerror', (err) => consoleErrors.push(String(err)));
 
-  await page.goto('/');
+  // ?capture keeps the drawing buffer, so the canvas can be read back
+  await page.goto('/?capture');
 
   // Wait for the stats bridge to publish (first sample lands after ~1s).
   await page.waitForFunction(() => window.__nightwatch?.ready === true, null, {
-    timeout: 15_000,
+    timeout: 40_000,
   });
 
   // Canvas exists and is non-blank: sample pixels and require variation

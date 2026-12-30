@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nightwatch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--prefix", "project"],
+      "port": 5173
+    },
+    {
+      "name": "nightwatch-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--prefix", "project", "--", "--port", "4173"],
+      "port": 4173
+    }
+  ]
+}
