@@ -1,0 +1,8 @@
+{
+  "_help": "Recorded demonstrations, one entry per project. Put files in public/videos (H.264 .mp4, 1280 x 720 or 1920 x 1080) and write their path from public/, for example videos/sentinel-ops.mp4. poster (image) and captions (.vtt) are optional. An empty video means none is shown.",
+  "sentinel-ops": { "video": "", "poster": "", "captions": "" },
+  "entity-forge": { "video": "", "poster": "", "captions": "" },
+  "fakeshield": { "video": "", "poster": "", "captions": "" },
+  "second-act": { "video": "", "poster": "", "captions": "" },
+  "cyvora": { "video": "", "poster": "", "captions": "" }
+}
