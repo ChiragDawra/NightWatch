@@ -42,7 +42,8 @@ out-of-scope note above for everything built since Phase 1.
 | Zip | Q or right click | To the ledge under the reticle. Space on arrival launches off it. |
 | Dash | Shift in the air | One, refilled by the ground, a wall, a swing or a zip |
 | Glide | Hold G in the air | Height becomes distance; steam vents lift |
-| Climb, wall run | Run at a facade, or meet it from the side | Wall runs last 1.5 s |
+| Climb | Walk at a facade | Hand over hand; Shift runs straight up. 104 m at most |
+| Wall run | Meet a facade from the side in the air | Lasts 1.5 s |
 | Dive | C | Above 19 m/s it lands as a slam that throws loose objects |
 | Throw a line | Click or F | Far objects fly in, near ones fly off, heavy ones shake |
 

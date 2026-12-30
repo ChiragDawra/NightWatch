@@ -7,7 +7,7 @@
 - **Post-processing:** `postprocessing` directly, in `src/scene/Effects.jsx`
   (ADR-007): ambient occlusion, bloom, tone map, grade, grain, vignette and
   antialiasing. The low tier drops ambient occlusion first.
-- **Animation state:** 25 clips on one skeleton, blended by speed in
+- **Animation state:** 26 clips on one skeleton, blended by speed in
   `src/scene/Hero.jsx`. Per-frame state lives in `src/game/runtime.js`;
   Zustand holds only what the interface shows.
 - **Audio:** synthesised with Web Audio in `src/game/audio.js`; no sound

@@ -224,3 +224,15 @@ in the guide, leads to The Grand Wanderer (`TEXT_SITE` in
 `project/src/content.js`). Covered by a new test; Playwright 24 of 24.
 Next: owner's silhouette check (TASK-004), project recordings, then hosting
 (TASK-010).
+
+## 2026-12-30 — Avatar movement rebuilt, cape removed (ADR-011)
+Changed: `assets/blender/hero_motion.py` (new walk, jog, run, sprint, wall
+sprint and climb; a taller idle stance), both avatar models and `hero.json`,
+`project/src/scene/Hero.jsx` (cape gone, stride by distance, lean by
+acceleration), `project/src/game/player.js` (climb by hand, Shift to run up),
+`Experience.jsx` (footsteps from the stride), `materials.js` (cloth option of
+the cape gone), `Guide.jsx` (controls).
+Measured in the running game: a planted foot moves 0.3 m/s under a body running
+at 8.4 m/s and 0.4 m/s at 12 m/s; hands and feet hold the wall within 0.1 m/s
+while climbing.
+Evidence: `project/evidence/CITY-movement.jpg`. Playwright 25 of 25.

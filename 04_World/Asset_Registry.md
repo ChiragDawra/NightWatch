@@ -21,8 +21,8 @@ file, and current stats. Update on every export (see
 | Eight rooms, loaded when near | `city_interiors.py` | `project/public/models/inside/*.glb` | 74,528 in all | 0.77 MB in all, largest 0.15 MB |
 | Seven vehicles in three levels of detail, 25 street objects | `city_vehicles.py`, `city_props.py` | `project/public/models/props.glb` | 4,763 to 7,413 per near vehicle, about 550 per far one | 0.42 MB |
 | People: bodies, outfits, clips | `build_people.py` | `project/public/models/people.bin` | three levels of detail | 2.6 MB |
-| NightWatch avatar, 25 clips | `build_hero.py`, `hero_motion.py` | `project/public/models/hero.glb` | 45,869 | 1.3 MB |
-| The same avatar for phones | `build_hero.py -- --lite` | `project/public/models/hero-lite.glb` | 20,000 | 1.2 MB |
+| NightWatch avatar, 26 clips | `build_hero.py`, `hero_motion.py` | `project/public/models/hero.glb` | 45,869 | 1.4 MB |
+| The same avatar for phones | `build_hero.py -- --lite` | `project/public/models/hero-lite.glb` | 20,000 | 1.3 MB |
 | Surface atlas (colour, normal) | `build_surfaces.py` | `project/public/textures/city-*.webp` | | 3.4 MB high, 0.65 MB low |
 | Rooms and shops behind glass | `build_rooms.py` | `project/public/textures/windows*.webp` | | 260 KB high, 100 KB low |
 
@@ -38,7 +38,7 @@ Downloaded files stay out of the repository, in `assets/blender/source/`.
 | Blender Studio, Human Base Meshes bundle | Avatar body, people | CC0 |
 | Poly Haven, scanned surfaces (asphalt, brick, concrete, plaster, granite, metal, fabric) | City and suit surfaces | CC0 |
 | Poly Haven, `shanghai_bund` HDRI | Sky tint while baking | CC0 |
-| Carnegie Mellon University Graphics Lab Motion Capture Database | Walk, run, jump and landing clips, and how people walk | Free to use and adapt, including commercially; the data itself may not be resold |
+| Carnegie Mellon University Graphics Lab Motion Capture Database | Stop, jump, landing and backflip clips, and how people walk | Free to use and adapt, including commercially; the data itself may not be resold |
 | Inter, by Rasmus Andersson | Interface type | SIL Open Font License 1.1 |
 
 Everything else (buildings, props, signs, rooms, the suit, sound) is generated

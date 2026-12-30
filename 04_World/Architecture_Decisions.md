@@ -162,3 +162,16 @@ What these show is true in the running game: distances, directions, bus times, v
 
 **Decision: lens.** Depth of field runs only in the opening, in panels and in conversations. While playing, everything is sharp except a small radial blur in the outer part of the frame at swing speed. The phone tier has neither.
 **Consequence:** Budgets in `Performance_Budgets.md` do not change. Light columns over places are one draw call instead of one each. To stay under 500k visible triangles, city blocks have full detail within 72 m (desktop) and 36 m (phone), rooms are drawn from 50 m and 25 m, the wet-street reflection reaches 260 m, the neon cube around the player sees blocks within 45 m, both reflections pause behind the guide, phones get a 20,000 triangle avatar on the same rig, and street objects swap to simpler models at 14 m and 40 m.
+
+### ADR-011 — Movement of the avatar: built strides, climbing by hand, no cape
+**Date:** 2026-12-30
+**Context:** The project owner found the run and the wall climb unconvincing for a grown man and asked for the cape to go. One captured run had been stretched and played at up to 2.35 times its speed to cover every pace, and climbing reused the same run turned on its side.
+
+**Decision.**
+- The two cloth tails behind the hood are removed. Hood, mask and suit stay as they are.
+- Walk, jog, run, sprint and wall sprint are built from running mechanics in `hero_motion.py`: joint angles over the stride, a foot pinned to the ground while it carries weight, toes that bend at push-off, elbows near a right angle, closed fists, level shoulders and hips. Every pace has its own stride length, from 1.28 m for a walk to 5.5 m for a sprint.
+- Playback follows distance covered, not time, so planted feet and hands stay where they are at any speed. Footstep sounds follow the same stride.
+- Climbing is hand over hand at 4.6 m/s, chest to the wall. Shift (or the stick pushed past its edge) runs straight up at 10.8 m/s. Both end after 104 m of height.
+- The body leans into starts, stops and turns by its real acceleration.
+- Motion capture stays for the stop, leap, landing and backflip, and for the people in the street.
+**Consequence:** 26 clips. Draw calls fall by one. No new assets.
