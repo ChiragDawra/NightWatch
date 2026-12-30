@@ -10,17 +10,19 @@
 - **One shared material per surface type** — one "building facade" material
   reused (with different texture-atlas UVs) across all buildings, not a
   unique material per building. Keeps draw calls and shader compiles low.
-- **Two exceptions** to "no real-time shaders":
-  1. **Hologram material** — needs a live Fresnel + scanline shader to read
-     as an active interface. Scope this shader tightly to the hologram
-     panel only.
-  2. **Comic-book post chain** (ADR-001) — a fullscreen halftone +
-     chromatic aberration + ink-outline pass applied to the whole frame.
-     Costs fill rate rather than draw calls. Must be benchmarked on mobile
-     in TASK-009; degrade order if over budget is chromatic aberration
-     first, then halftone, keeping outlines.
-  Neither exception licenses per-object real-time shading — individual
-  meshes stay baked/unlit/matcap as above.
+- **Surface detail over baked light (ADR-007).** The city shader reads one
+  shared texture array of tiling surface sets (colour, normal, roughness,
+  occlusion) in world space. The surface is chosen per vertex, so the whole
+  city stays one material.
+- **What the city shader adds per surface (ADR-009, ADR-010):** panel joints,
+  form ties, rain runs and soot on walls; roofing felt above street level;
+  leaves on foliage; a weave on debris netting. New surfaces go through the
+  same id (`S_*` in `assets/blender/city_core.py`, 16 at most), never through
+  a new material.
+- **Wetness and gloss follow the surface.** Asphalt mirrors in puddles only,
+  lawns and tar do not mirror, and no wall is glossy because it rains.
+- **Exceptions** to "no real-time shaders": the hologram panel, the
+  fullscreen film pass, and the hero and cars, which are lit live.
 - **Texture format:** author in PNG in Blender; export pipeline converts to
   KTX2/Basis for runtime (see `Export_Pipeline.md`). Never ship raw PNG in
   production build.

@@ -1,6 +1,6 @@
 # TASK-006 — Camera Choreography
 
-**Status:** TODO
+**Status:** DONE (2026-12-28) — see `04_World/Build_Log.md`.
 **Depends on:** TASK-005
 **Spec(s):** `05_Specifications/04_Camera_Cinematics.md`
 

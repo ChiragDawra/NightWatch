@@ -1,23 +1,17 @@
 # Art Direction
 
 ## Environment
-Stylized low-poly night-time Manhattan-like city block. Not photoreal.
-Reference: blue-toned aerial skyline (cool, glowing windows, high density)
-and painted Spider-Verse-style rooftop-street view (moody sky, neon
-reflections). Buildings are modular kit pieces (see
-`02_Standards/Geometry_Standards.md`), lighting is baked, not real-time.
+Cinematic, physically based night-time city block after rain (ADR-007).
+Reference: wet neon street with dense signage, shallow warm interiors, cool
+sky fill, haze around bright sources. Realistic proportions and
+photo-scanned surfaces; no comic filter.
 
-**Render treatment (ADR-001):** the environment is rendered through a
-comic-book post-processing chain — halftone/ben-day shading, chromatic
-aberration, ink edge outlines — layered over the baked cool-night palette.
-This is a runtime post pass, not per-material shading; Blender assets are
-still authored and baked exactly as `Materials_Standards.md` describes.
+**Light:** cool blue ambient, warm interiors and street lamps, pink and
+violet neon accents that spill onto nearby walls and road. Baked, not
+real-time.
 
-**Wet-street look:** the "rain vibe" in Phase 1 is achieved by *baking*
-wet sheen and neon reflection streaks into the albedo/emissive atlas — no
-rain particle system, no real-time reflections, no additional real-time
-lights. The fully rainy street scene remains Phase 2 per
-`05_Specifications/02_Environment_MainStreet.md`.
+**Wet street:** a mix of dry crown, damp asphalt and standing puddles.
+Only puddles mirror sharply; the road never reads as one sheet of glass.
 
 ## Character — original design, IP-safe
 **This is a hard constraint, not a preference.** The avatar must be

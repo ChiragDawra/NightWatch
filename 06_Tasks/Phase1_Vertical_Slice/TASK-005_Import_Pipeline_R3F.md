@@ -1,6 +1,6 @@
 # TASK-005 — Import Pipeline (R3F)
 
-**Status:** TODO
+**Status:** DONE (2026-12-28) — see `04_World/Build_Log.md`.
 **Depends on:** TASK-003, TASK-004
 **Spec(s):** `05_Specifications/08_Technical_Implementation.md`
 

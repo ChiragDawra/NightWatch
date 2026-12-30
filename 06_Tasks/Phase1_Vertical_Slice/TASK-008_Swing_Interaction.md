@@ -1,6 +1,6 @@
 # TASK-008 — Swing & Interaction
 
-**Status:** TODO
+**Status:** DONE (2026-12-28) — see `04_World/Build_Log.md`.
 **Depends on:** TASK-005, TASK-006
 **Spec(s):** `05_Specifications/06_Interaction_System.md`
 

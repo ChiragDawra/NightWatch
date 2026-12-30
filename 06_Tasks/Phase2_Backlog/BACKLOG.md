@@ -1,5 +1,13 @@
 # Phase 2 Backlog
 
+**Status 2026-12-28:** built under ADR-002 and ADR-008: projects showcase (as
+street posters), cartridges, phone booth, player-controlled swinging, free
+roam, extra districts, weather. Not built: the second hologram and second
+scripted swing.
+**Status 2026-12-30:** ADR-009 and ADR-010 added walk-in buildings, exhibits,
+people, a subway and street technology. Open: recordings for the five project
+video slots (`project/public/data/media.json`), which only the owner can make.
+
 Not scheduled. Do not build any of these during Phase 1, even if a task
 seems close to enabling one of them. Log new backlog items here as
 they're noticed during Phase 1 execution, per

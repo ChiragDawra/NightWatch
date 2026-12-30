@@ -13,7 +13,21 @@ Decision logged in `04_World/Architecture_Decisions.md`.
 | Texture VRAM footprint | reasonable for 2048px atlas set | 1024px atlas set |
 | Target frame rate | 60fps | 30-60fps |
 | First meaningful paint (rooftop scene visible) | < 1.5s on broadband | < 3s on 4G |
-| Real-time lights active at once | 0-1 | 0 |
+| Real-time lights, world | 0 | 0 |
+| Real-time lights, hero and cars only (ADR-007) | up to 4 | up to 2 |
+
+## Measured 2026-12-30 (M1 MacBook, Brave; highest value seen in any run)
+Each spot counts its busiest frame out of 30, because reflections are redrawn
+on some frames only. Earlier tables sampled one frame.
+
+| Metric | High tier, 1280 x 720 | Low tier, 740 x 360 |
+|---|---|---|
+| Draw calls | 81 | 47 |
+| Visible triangles | 486k | 232k |
+| Frame rate | 60 | 60 |
+| Loaded before the title, at 50 Mbit/s | 12.9 MB in 2.9 s | 7.5 MB in 1.9 s |
+| Loaded once the whole city is in | 22.2 MB | 10.4 MB (nearest blocks only) |
+| Largest single model | 2.6 MB (`people.bin`) | same |
 
 ## Enforcement mechanism
 - `renderer.info.render.calls` read and asserted in every Playwright scene

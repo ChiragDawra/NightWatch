@@ -1,6 +1,6 @@
 # TASK-007 — Hologram UI & Audio
 
-**Status:** TODO
+**Status:** DONE (2026-12-28) — see `04_World/Build_Log.md`.
 **Depends on:** TASK-005
 **Spec(s):** `05_Specifications/05_UI_Hologram.md`,
 `05_Specifications/07_Audio.md`

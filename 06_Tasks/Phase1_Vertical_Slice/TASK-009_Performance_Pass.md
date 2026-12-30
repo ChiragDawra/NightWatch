@@ -1,6 +1,6 @@
 # TASK-009 — Performance Pass
 
-**Status:** TODO
+**Status:** DONE (2026-12-28) — see `04_World/Build_Log.md`.
 **Depends on:** TASK-006, TASK-007, TASK-008
 **Spec(s):** `02_Standards/Performance_Budgets.md`,
 `05_Specifications/08_Technical_Implementation.md`
