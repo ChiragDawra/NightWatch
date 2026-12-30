@@ -27,3 +27,7 @@ quit.blend
 #   project/evidence/*.png            per-task evidence screenshots
 #   project/public/models/*.glb       shipped runtime assets (no CI Blender
 #                                     step exists to rebuild them)
+
+# downloaded source assets; names and licences are in 04_World/Asset_Registry.md
+assets/blender/source/
+__pycache__/
