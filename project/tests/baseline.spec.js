@@ -5,6 +5,25 @@ import { test, expect } from '@playwright/test';
 // trivial on the placeholder scene; real budgets are asserted from
 // TASK-002 onward per 02_Standards/Performance_Budgets.md.
 
+test('a shared link shows its picture', async ({ page, request }) => {
+  await page.goto('/?text=1');
+  const meta = await page.evaluate(() =>
+    Object.fromEntries([...document.querySelectorAll('meta[property^="og:"]')].map((m) => [m.getAttribute('property'), m.content])));
+  // services that draw previews do not resolve relative addresses
+  const image = new URL(meta['og:image']);
+  expect(image.protocol).toBe('https:');
+  expect(image.origin).toBe(new URL(meta['og:url']).origin);
+  // the picture exists in this build, at the size the page promises
+  const file = await request.get(image.pathname);
+  expect(file.headers()['content-type']).toBe('image/jpeg');
+  const size = await page.evaluate(async (src) => {
+    const img = Object.assign(new Image(), { src });
+    await img.decode();
+    return [String(img.naturalWidth), String(img.naturalHeight)];
+  }, image.pathname);
+  expect(size).toEqual([meta['og:image:width'], meta['og:image:height']]);
+});
+
 test('app renders a non-blank canvas with readable stats', async ({ page }) => {
   const consoleErrors = [];
   page.on('console', (msg) => {

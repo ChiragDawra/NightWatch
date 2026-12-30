@@ -1,6 +1,6 @@
 # TASK-010 — Deploy
 
-**Status:** TODO
+**Status:** VERIFYING (live at https://chiragdawra.vercel.app; real phone check open)
 **Depends on:** TASK-009
 **Spec(s):** `03_Production/Release_Process.md`
 

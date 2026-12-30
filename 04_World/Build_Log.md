@@ -236,3 +236,6 @@ Measured in the running game: a planted foot moves 0.3 m/s under a body running
 at 8.4 m/s and 0.4 m/s at 12 m/s; hands and feet hold the wall within 0.1 m/s
 while climbing.
 Evidence: `project/evidence/CITY-movement.jpg`. Playwright 25 of 25.
+**Link preview:** `project/index.html` now gives the full address of the live
+site, https://chiragdawra.vercel.app, for the shared picture; `og.jpg` retaken
+without the cape. Covered by a new test; Playwright 26 of 26.

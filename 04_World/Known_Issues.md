@@ -22,7 +22,8 @@ Deferred (acceptable to ship with, revisit Phase 2).
   owner's resume. The owner has to say which one is right.
 - The firing arm is aimed along its line at run time. Foot and hand placement on
   walls and ledges still comes from the clips, not from IK.
-- `og:image` in `project/index.html` needs the full address once the site has one.
+- `og:url` and `og:image` in `project/index.html` hold the full address of the
+  live site. Change both if the site moves to another domain.
 - Safari's engine was tested on macOS only, with the version of 2026-12-28. Not
   tried on real phones or in Firefox; sound has not been judged by ear.
 - `project/public/models/` still holds the Phase 1 street, rooftop and avatar
